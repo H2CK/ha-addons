@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.0.6
+
+- Fixed MQTT discovery bug with unique_id
+
 ## Version 1.0.5
 
 - Fixed writing modbus positive values

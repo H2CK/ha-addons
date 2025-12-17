@@ -241,7 +241,6 @@ async def send_mqtt_message(topic, payload, retain=False, overwrite_lock=False):
 async def send_ha_discovery():
     discovery_payload = {
         "name": NAME,
-        "unique_id": UUID,
         "command_topic": f"{base_topic}/command",
         "availability_topic": f"{base_availability_topic}",
         "json_attributes_topic": f"{base_topic}/attributes",
