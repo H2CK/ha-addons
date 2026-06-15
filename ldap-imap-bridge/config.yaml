@@ -1,6 +1,6 @@
 name: "jagel.net LDAP-IMAP-Bridge"
 description: "A bridge to authenticate LDAP requests against the jagel.net IMAP server."
-version: "1.0.0"
+version: "1.0.1"
 slug: "ldap-imap-bridge"
 init: false
 startup: system
