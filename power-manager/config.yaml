@@ -1,6 +1,6 @@
 name: "power-manager"
 description: "Power Manager for single SAX Battery to allow performant steering via ModbusTCP and integration into HA"
-version: "1.0.7"
+version: "1.0.8"
 slug: "power_manager"
 arch:
   - aarch64
@@ -10,6 +10,7 @@ arch:
 init: false
 startup: application
 boot: auto
+backup: hot
 hassio_api: true
 homeassistant_api: true
 hassio_role: homeassistant
