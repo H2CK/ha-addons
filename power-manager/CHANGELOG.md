@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.0.9
+
+- Fixed SoC state class
+
 ## Version 1.0.8
 
 - Added backup setting

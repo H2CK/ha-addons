@@ -266,6 +266,7 @@ async def send_ha_discovery():
         "value_template": "{{ value_json }}",
         "unit_of_measurement": "%",
         "device_class": "battery",
+        "state_class": "measurement",
         "device": DEVICE
     }
     discovery_battery_power_sensor = {
