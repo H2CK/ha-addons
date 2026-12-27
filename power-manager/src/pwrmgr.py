@@ -19,7 +19,7 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
-SW_VERSION = "1.0.0"
+SW_VERSION = "1.1.0"
 
 DISCOVERY_PREFIX = "homeassistant"
 
@@ -28,7 +28,7 @@ NAME = "Power Manager"
 DEVICE = {
             "identifiers": [UUID],
             "manufacturer": "jagel.net",
-            "model_id": "PM 1.0",
+            "model_id": "PM 1.1",
             "name": NAME,
             "serial_number": "1",
             "sw_version": SW_VERSION
@@ -38,6 +38,7 @@ UNIT_ID_SAX = 64                   # Geräteadresse/Slave ID
 UNIT_ID_ADL = 158                   # Geräteadresse/Slave ID
 
 POWER_FACTOR_TARGET = 1.0
+EMERGENCY_RESERVE_CHARGING_POWER = 30
 
 REG_SAX_START = 45
 REG_ADL_START = 0x61
@@ -124,20 +125,23 @@ def signal_handler(signum, frame):
 def fetch_pv_data():
     global cargs, pv_value
     try:
-        logging.debug(f"Sending REST request to {cargs.url_pv}/api/dxs.json?dxsEntries=33556736&dxsEntries=67109120&dxsEntries=16780032&dxsEntries=251658754")
+        logging.debug(f"Sending REST request to {cargs.url_pv}/api/dxs.json?dxsEntries=33556736&dxsEntries=67109120&dxsEntries=16780032&dxsEntries=251658754&dxsEntries=67109379&dxsEntries=67109635&dxsEntries=67109891")
         starttime = time.time()
-        response = requests.get(f"{cargs.url_pv}/api/dxs.json?dxsEntries=33556736&dxsEntries=67109120&dxsEntries=16780032&dxsEntries=251658754", auth=(cargs.user_pv, cargs.pw_pv), timeout=10, verify=True)
+        response = requests.get(f"{cargs.url_pv}/api/dxs.json?dxsEntries=33556736&dxsEntries=67109120&dxsEntries=16780032&dxsEntries=251658754&dxsEntries=67109379&dxsEntries=67109635&dxsEntries=67109891", auth=(cargs.user_pv, cargs.pw_pv), timeout=10, verify=True)
         
         response.raise_for_status()
         data = response.json()
         totaltime = (time.time() - starttime) * 1000
         logging.debug(f"Received REST response: {response.text}")
         entries = data.get("dxsEntries", [])
-        if len(entries) == 4:
+        if len(entries) == 7:
             pv_value[0] = entries[0].get("value")
             pv_value[1] = entries[1].get("value")
             pv_value[2] = entries[2].get("value")
             pv_value[3] = entries[3].get("value")
+            pv_value[4] = entries[4].get("value")
+            pv_value[5] = entries[5].get("value")
+            pv_value[6] = entries[6].get("value")
             logging.info(f"PV data fetching terminated in {totaltime:.3f}ms: DC Power {pv_value[0]}W / AC Power {pv_value[1]}W / State {pv_value[2]}")
         else:
             logging.error("REST request failed: Missing entries")
@@ -145,6 +149,9 @@ def fetch_pv_data():
             pv_value[1] = 0
             pv_value[2] = 0
             pv_value[3] = 0
+            pv_value[4] = 0
+            pv_value[5] = 0
+            pv_value[6] = 0
 
     except requests.exceptions.RequestException as e:
         logging.error(f"REST request failed: {e}")
@@ -152,6 +159,9 @@ def fetch_pv_data():
         pv_value[1] = 0
         pv_value[2] = 0
         pv_value[3] = 0
+        pv_value[4] = 0
+        pv_value[5] = 0
+        pv_value[6] = 0
 
     return None
 
@@ -459,6 +469,36 @@ async def send_ha_discovery():
         "state_class": "measurement",
         "device": DEVICE
     }
+    discovery_pv_power_a_sensor = {
+        "name": "PV Power Phase A",
+        "unique_id": f"{UUID}_pm_pv_power_a",
+        "state_topic": f"{pm_base_topic}/pv/power/A",
+        "value_template": "{{ value_json }}",
+        "unit_of_measurement": "W",
+        "device_class": "power",
+        "state_class": "measurement",
+        "device": DEVICE
+    }
+    discovery_pv_power_b_sensor = {
+        "name": "PV Power Phase B",
+        "unique_id": f"{UUID}_pm_pv_power_b",
+        "state_topic": f"{pm_base_topic}/pv/power/B",
+        "value_template": "{{ value_json }}",
+        "unit_of_measurement": "W",
+        "device_class": "power",
+        "state_class": "measurement",
+        "device": DEVICE
+    }
+    discovery_pv_power_c_sensor = {
+        "name": "PV Power Phase C",
+        "unique_id": f"{UUID}_pm_pv_power_c",
+        "state_topic": f"{pm_base_topic}/pv/power/C",
+        "value_template": "{{ value_json }}",
+        "unit_of_measurement": "W",
+        "device_class": "power",
+        "state_class": "measurement",
+        "device": DEVICE
+    }
     discovery_pv_dc_power_sensor = {
         "name": "PV DC Power",
         "unique_id": f"{UUID}_pm_pv_dc_power",
@@ -581,6 +621,9 @@ async def send_ha_discovery():
     await send_mqtt_message(topic=f"{base_sensor_topic}/smartmeter_frequency/config", payload=json.dumps(discovery_smartmeter_frequency_sensor), retain=True)
     await send_mqtt_message(topic=f"{base_sensor_topic}/pv_state/config", payload=json.dumps(discovery_pv_state_sensor), retain=True)
     await send_mqtt_message(topic=f"{base_sensor_topic}/pv_power/config", payload=json.dumps(discovery_pv_power_sensor), retain=True)
+    await send_mqtt_message(topic=f"{base_sensor_topic}/pv_power_a/config", payload=json.dumps(discovery_pv_power_a_sensor), retain=True)
+    await send_mqtt_message(topic=f"{base_sensor_topic}/pv_power_b/config", payload=json.dumps(discovery_pv_power_b_sensor), retain=True)
+    await send_mqtt_message(topic=f"{base_sensor_topic}/pv_power_c/config", payload=json.dumps(discovery_pv_power_c_sensor), retain=True)
     await send_mqtt_message(topic=f"{base_sensor_topic}/pv_dc_power/config", payload=json.dumps(discovery_pv_dc_power_sensor), retain=True)
     await send_mqtt_message(topic=f"{base_sensor_topic}/pv_day_yield/config", payload=json.dumps(discovery_pv_day_yield_sensor), retain=True)
     await send_mqtt_message(topic=f"{base_button_topic}/battery_power_on/config", payload=json.dumps(discovery_battery_power_on_button), retain=True)
@@ -685,7 +728,7 @@ async def main(args):
             adl_data_event.set()
             logging.debug(f"ADL SmartMeter response in {totaltime_adl:.3f}ms: Total Power {adl_power}W / Power Factor {adl_pf:.3f}")
 
-            #Calculate target values
+            #Calculate target values (- = charging, + = discharging)
             sax_target_value = sax_power + adl_power
             if sax_target_value > limit_discharging:
                 sax_target_value = limit_discharging
@@ -696,7 +739,7 @@ async def main(args):
             if sax_target_value < 0 and sax_value[1] >= 100:
                 sax_target_value = 0
             if sax_target_value > 0 and sax_value[1] <= emergency_reserve:
-                sax_target_value = 0
+                sax_target_value = -EMERGENCY_RESERVE_CHARGING_POWER
 
             sax_target_value_modbus = sax_target_value
             if sax_target_value_modbus < 0:
@@ -714,6 +757,9 @@ async def main(args):
 
             if not mqtt_lock:
                 await send_mqtt_message(topic=f"{pm_base_topic}/pv/power/total", payload=pv_value[1], retain=True)
+                await send_mqtt_message(topic=f"{pm_base_topic}/pv/power/A", payload=pv_value[4], retain=True)
+                await send_mqtt_message(topic=f"{pm_base_topic}/pv/power/B", payload=pv_value[5], retain=True)
+                await send_mqtt_message(topic=f"{pm_base_topic}/pv/power/C", payload=pv_value[6], retain=True)
                 await send_mqtt_message(topic=f"{pm_base_topic}/pv/state", payload=pv_value[2], retain=True)
                 await send_mqtt_message(topic=f"{pm_base_topic}/pv/day_yield", payload=pv_value[3], retain=True)
                 await send_mqtt_message(topic=f"{pm_base_topic}/pv/power/dc_in", payload=pv_value[0], retain=True)

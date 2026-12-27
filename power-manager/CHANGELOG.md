@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 1.1.0
+
+- Added minimum power to keep emergency capacity
+- Added power per phase from PV
+
 ## Version 1.0.9
 
 - Fixed SoC state class
