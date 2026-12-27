@@ -19,7 +19,7 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
-SW_VERSION = "1.1.0"
+SW_VERSION = "1.1.1"
 
 DISCOVERY_PREFIX = "homeassistant"
 
@@ -50,7 +50,7 @@ client_sax = None
 client_adl = None
 sax_value = None
 adl_value = None
-pv_value = [0,0,0,0]
+pv_value = [0,0,0,0,0,0,0]
 sax_data_event = asyncio.Event() # Set when first data from SAX Battery was received
 adl_data_event = asyncio.Event() # Set when first data from ADL was received
 cargs = None

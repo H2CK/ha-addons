@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.1.1
+
+- Fix array initialization
+
 ## Version 1.1.0
 
 - Added minimum power to keep emergency capacity
